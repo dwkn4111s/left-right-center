@@ -116,23 +116,32 @@
     }
 
     _getSlots(count) {
-      const width = this.trayEl.clientWidth || 500;
-      const isCompact = width < 480;
-      const spread = isCompact ? Math.min(106, width * 0.28) : Math.min(148, width * 0.25);
+      const width = this.trayEl.clientWidth || 340;
+      const height = this.trayEl.clientHeight || 280;
+      const spread = Math.min(138, Math.max(76, width * 0.28));
+      const yOffset = Math.min(-8, -height * 0.04);
 
       if (count === 1) {
-        return [{ x: 0, y: -12 }];
+        return [{ x: 0, y: yOffset }];
       }
       if (count === 2) {
         return [
-          { x: -spread * 0.68, y: -12 },
-          { x: spread * 0.68, y: -12 },
+          { x: -spread * 0.65, y: yOffset },
+          { x: spread * 0.65, y: yOffset },
+        ];
+      }
+      // On narrow mobile screens, stagger the middle die slightly so all 3 fit comfortably
+      if (width < 360) {
+        return [
+          { x: -spread * 0.85, y: yOffset - 38 },
+          { x: 0, y: yOffset + 40 },
+          { x: spread * 0.85, y: yOffset - 38 },
         ];
       }
       return [
-        { x: -spread, y: -14 },
-        { x: 0, y: -6 },
-        { x: spread, y: -14 },
+        { x: -spread, y: yOffset - 4 },
+        { x: 0, y: yOffset + 4 },
+        { x: spread, y: yOffset - 4 },
       ];
     }
 
@@ -210,7 +219,9 @@
       this.isRolling = true;
       this.trayEl.classList.add('rolling');
 
-      const trayH = this.trayEl.clientHeight || 340;
+      const trayH = this.trayEl.clientHeight || 280;
+      const width = this.trayEl.clientWidth || 340;
+      const height = trayH;
       const slots = this._getSlots(this.dice.length);
 
       if (window.LRCSound) {
@@ -225,13 +236,15 @@
         const outcome = DIE_FACES[randomInt(DIE_FACES.length)];
         const slot = slots[i];
 
-        // Organic resting jitter around non-overlapping slots
-        const endX = slot.x + randomRange(-16, 16);
-        const endY = slot.y + randomRange(-24, 22);
+        // Organic resting jitter clamped safely inside tray bounds
+        const maxJitterX = width < 380 ? 8 : 14;
+        const maxJitterY = height < 260 ? 10 : 18;
+        const endX = slot.x + randomRange(-maxJitterX, maxJitterX);
+        const endY = slot.y + randomRange(-maxJitterY, maxJitterY);
 
         // Launch from lower side of tray
-        const startX = endX * 0.55 + randomRange(-45, 45);
-        const startY = trayH * 0.42 + randomRange(10, 45);
+        const startX = endX * 0.55 + randomRange(-30, 30);
+        const startY = trayH * 0.38 + randomRange(8, 30);
 
         // Add multiple full 360-degree spins so every roll tumbles vigorously
         const spinsX = (2 + randomInt(3)) * 360 * (Math.random() < 0.5 ? 1 : -1);
